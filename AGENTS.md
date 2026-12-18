@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Architecture
+
+- Keep M0 discovery listings in `src/data/barbers.ts`; booking and marketplace tables belong to a later milestone, so the landing page can evolve without premature schema changes.
+- Mirror sign-up metadata into protected `user_roles` through the account trigger; metadata drives display only, while server-side authorization must use the protected role table.
