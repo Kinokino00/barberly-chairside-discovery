@@ -16,48 +16,32 @@ export type Database = {
     Tables: {
       profiles: {
         Row: {
-          avatar_url: string | null
+          bank_account_name: string | null
+          bank_account_number: string | null
           created_at: string
           display_name: string | null
+          email: string | null
           id: string
-          updated_at: string
+          role: string
         }
         ComputedFields: never
         Insert: {
-          avatar_url?: string | null
+          bank_account_name?: string | null
+          bank_account_number?: string | null
           created_at?: string
           display_name?: string | null
+          email?: string | null
           id: string
-          updated_at?: string
+          role?: string
         }
         Update: {
-          avatar_url?: string | null
+          bank_account_name?: string | null
+          bank_account_number?: string | null
           created_at?: string
           display_name?: string | null
+          email?: string | null
           id?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      user_roles: {
-        Row: {
-          created_at: string
-          id: string
-          role: Database["public"]["Enums"]["app_role"]
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          id?: string
-          role: Database["public"]["Enums"]["app_role"]
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          role?: Database["public"]["Enums"]["app_role"]
-          user_id?: string
+          role?: string
         }
         Relationships: []
       }
@@ -66,16 +50,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      has_role: {
-        Args: {
-          _role: Database["public"]["Enums"]["app_role"]
-          _user_id: string
-        }
-        Returns: boolean
-      }
+      [_ in never]: never
     }
     Enums: {
-      app_role: "customer" | "shop"
+      [_ in never]: never
     }
     CompositeTypes: {
       [_ in never]: never
@@ -202,8 +180,6 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {
-      app_role: ["customer", "shop"],
-    },
+    Enums: {},
   },
 } as const
