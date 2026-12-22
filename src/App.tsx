@@ -15,6 +15,7 @@ import LoginPage from "@/pages/LoginPage";
 import NotFoundPage from "@/pages/NotFoundPage";
 import ShopBookingsPage from "@/pages/shop/ShopBookingsPage";
 import ShopPage from "@/pages/shop/ShopPage";
+import ShopReservationsPage from "@/pages/shop/ShopReservationsPage";
 
 export default function App() {
   const queryClient = useQueryClient();
@@ -72,6 +73,12 @@ export default function App() {
         <Route
           path="/shop/bookings"
           element={<RequireAuth>{(current) => <ShopBookingsPage user={current} />}</RequireAuth>}
+        />
+        <Route
+          path="/shop/reservations"
+          element={
+            <RequireAuth>{(current) => <ShopReservationsPage user={current} />}</RequireAuth>
+          }
         />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

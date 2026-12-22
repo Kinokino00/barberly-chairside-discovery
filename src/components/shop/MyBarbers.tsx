@@ -100,6 +100,19 @@ export function MyBarbers({ shopId }: { shopId: string }) {
 
   const remove = async (barber: Tables<"barbers">) => {
     if (!window.confirm(`刪除 ${barber.name}？服務、時段和作品照會一起刪除。`)) return;
+    // Check first: the photo files below can't be restored if the delete is then refused.
+    const booked = await supabase
+      .from("bookings")
+      .select("id, services!inner(barber_id)", { count: "exact", head: true })
+      .eq("services.barber_id", barber.id);
+    if (booked.error) {
+      toast.error(booked.error.message);
+      return;
+    }
+    if (booked.count) {
+      toast.error("這位理髮師有預約紀錄，不能刪除。");
+      return;
+    }
     const photos = await supabase
       .from("barber_photos")
       .select("storage_path")

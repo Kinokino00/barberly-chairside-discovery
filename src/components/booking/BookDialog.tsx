@@ -11,7 +11,9 @@ import {
   formatDay,
   formatPrice,
   formatTime,
-  startOptions,
+  timeChipClass,
+  timeOptions,
+  unavailableNote,
   type SlotWithHold,
 } from "@/lib/booking";
 
@@ -47,13 +49,15 @@ export function BookDialog({
   const [isSaving, setIsSaving] = useState(false);
 
   const service = services.find((s) => s.id === serviceId);
-  const options = service ? startOptions(slots, service.required_slots) : [];
+  const options = service ? timeOptions(slots, service.required_slots, Date.now()) : [];
   const days = [...new Set(options.map((o) => formatDay(o.start.starts_at)))];
-  const activeDay = day && days.includes(day) ? day : days[0];
+  const firstOpen = options.find((o) => o.run);
+  const activeDay =
+    day && days.includes(day) ? day : firstOpen ? formatDay(firstOpen.start.starts_at) : days[0];
   const dayOptions = options.filter((o) => formatDay(o.start.starts_at) === activeDay);
-  const chosen = dayOptions.find((o) => o.start.id === startId);
-  const chosenIds = new Set(chosen?.run.map((s) => s.id));
-  const last = chosen?.run.at(-1);
+  const chosen = dayOptions.find((o) => o.start.id === startId && o.run);
+  const chosenIds = new Set(chosen?.run?.map((s) => s.id));
+  const last = chosen?.run?.at(-1);
 
   const confirm = async () => {
     if (!service || !chosen) return;
@@ -109,9 +113,7 @@ export function BookDialog({
           )}
         </div>
 
-        {service && days.length === 0 && (
-          <p className="text-sm">這個服務目前沒有足夠的連續空檔。</p>
-        )}
+        {service && !firstOpen && <p className="text-sm">這個服務目前沒有足夠的連續空檔。</p>}
 
         {days.length > 0 && (
           <>
@@ -137,19 +139,20 @@ export function BookDialog({
             <div>
               <p className="mb-2 text-sm font-medium">3. 開始時間</p>
               <div className="flex flex-wrap gap-2">
-                {dayOptions.map(({ start }) => (
+                {dayOptions.map(({ start, run }) => (
                   <button
                     key={start.id}
                     type="button"
+                    disabled={!run}
                     aria-pressed={start.id === startId}
                     onClick={() => setStartId(start.id)}
-                    className={`${chip(start.id === startId)} ${chosenIds.has(start.id) ? "ring-2 ring-primary ring-offset-1" : ""}`}
+                    className={`${timeChipClass} ${start.id === startId ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card enabled:hover:bg-secondary"} ${chosenIds.has(start.id) ? "ring-2 ring-primary ring-offset-1" : ""}`}
                   >
                     {formatTime(start.starts_at)}
                   </button>
                 ))}
               </div>
-              <p className="mt-2 text-xs text-muted-foreground">只列出後面空檔足夠的開始時間。</p>
+              <p className="mt-2 text-xs text-muted-foreground">{unavailableNote}</p>
             </div>
           </>
         )}
@@ -157,7 +160,7 @@ export function BookDialog({
         {chosen && last && (
           <p role="status" className="rounded-2xl bg-secondary px-4 py-3 text-sm">
             你的預約：{formatDay(chosen.start.starts_at)} {formatTime(chosen.start.starts_at)}–
-            {formatTime(last.ends_at)}（連續佔用 {chosen.run.length} 個時段）
+            {formatTime(last.ends_at)}（連續佔用 {chosen?.run?.length} 個時段）
           </p>
         )}
 

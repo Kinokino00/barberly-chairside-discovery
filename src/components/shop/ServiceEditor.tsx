@@ -79,7 +79,10 @@ export function ServiceEditor({ barberId, currency }: { barberId: string; curren
   const remove = async (service: Tables<"services">) => {
     if (!window.confirm(`刪除服務 ${service.name}？`)) return;
     const { error } = await supabase.from("services").delete().eq("id", service.id);
-    if (error) toast.error(error.message);
+    // 23503: a booking, even a cancelled one, still points at this service.
+    if (error) {
+      toast.error(error.code === "23503" ? "這個服務有預約紀錄，不能刪除。" : error.message);
+    }
     if (editingId === service.id) reset();
     await refresh();
   };

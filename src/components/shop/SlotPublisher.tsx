@@ -121,7 +121,10 @@ export function SlotPublisher({
 
   const remove = async (ids: string[]) => {
     const { error } = await supabase.from("bookable_slots").delete().in("id", ids);
-    if (error) toast.error(error.message);
+    // 23503: a booking still points at one of these rows.
+    if (error) {
+      toast.error(error.code === "23503" ? "有時段已被預約，不能刪除。" : error.message);
+    }
     if (editingId && ids.includes(editingId)) reset();
     await refresh();
   };

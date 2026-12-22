@@ -38,7 +38,7 @@ export default function ShopBookingsPage({ user }: { user: User }) {
 
   return (
     <ShopLayout>
-      <h1 className="font-serif text-5xl font-medium tracking-[-0.045em]">服務與時段 / Bookings</h1>
+      <h1 className="font-serif text-5xl font-medium tracking-[-0.045em]">服務與時段 / Schedule</h1>
       {error && <p className="text-sm text-destructive">{error.message}</p>}
       {barbers.data?.length === 0 && (
         <p>

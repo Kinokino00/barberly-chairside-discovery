@@ -10,7 +10,17 @@ import { useProfile } from "@/hooks/use-profile";
 import { useSession } from "@/hooks/use-session";
 import { usePlatformSettings } from "@/hooks/use-settings";
 import { supabase } from "@/integrations/supabase/client";
-import { formatDay, formatPrice, formatTime, startOptions, type SlotWithHold } from "@/lib/booking";
+import {
+  formatDay,
+  formatPrice,
+  formatTime,
+  startOfToday,
+  timeChipClass,
+  timeOptions,
+  unavailableNote,
+  type SlotWithHold,
+  type TimeOption,
+} from "@/lib/booking";
 import { sortPhotos } from "@/lib/photos";
 
 export default function BarberDetailPage() {
@@ -46,7 +56,7 @@ export default function BarberDetailPage() {
         .from("bookable_slots")
         .select("id, starts_at, ends_at, booking_slots(slot_id)")
         .eq("barber_id", id)
-        .gt("starts_at", new Date().toISOString())
+        .gte("starts_at", startOfToday())
         .order("starts_at")
         .limit(1000);
       if (error) throw error;
@@ -66,14 +76,13 @@ export default function BarberDetailPage() {
   const isShop = profile?.role === "shop";
   const services = [...(data?.services ?? [])].sort((a, b) => a.price - b.price);
   const listService = services.find((s) => s.id === listServiceId) ?? services[0];
-  // Only times the listed service can start at: it needs that many free slots in a row.
-  const starts = listService
-    ? startOptions(availability.data ?? [], listService.required_slots).map((o) => o.start)
+  const options = listService
+    ? timeOptions(availability.data ?? [], listService.required_slots, Date.now())
     : [];
-  const days = new Map<string, SlotWithHold[]>();
-  for (const slot of starts) {
-    const day = formatDay(slot.starts_at);
-    days.set(day, [...(days.get(day) ?? []), slot]);
+  const days = new Map<string, TimeOption[]>();
+  for (const option of options) {
+    const day = formatDay(option.start.starts_at);
+    days.set(day, [...(days.get(day) ?? []), option]);
   }
 
   const book = (serviceId: string | null, start?: SlotWithHold) => {
@@ -145,7 +154,7 @@ export default function BarberDetailPage() {
             <section className={cardClass}>
               <h2 className={headingClass}>可預約時段 / Available</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                先選服務，下面只列出這個服務可以開始的時間（台北時間）。
+                先選服務，再點開始時間（台北時間）。{unavailableNote}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {services.map((service) => (
@@ -160,20 +169,20 @@ export default function BarberDetailPage() {
                   </button>
                 ))}
               </div>
-              {availability.data && starts.length === 0 && (
+              {availability.data && !options.some((o) => o.run) && (
                 <p className="mt-4">這個服務目前沒有可預約的時間。</p>
               )}
-              {[...days].map(([day, daySlots]) => (
+              {[...days].map(([day, dayOptions]) => (
                 <div key={day} className="mt-4">
                   <h3 className="font-semibold">{day}</h3>
                   <ul className="mt-2 flex flex-wrap gap-2">
-                    {daySlots.map((slot) => (
+                    {dayOptions.map(({ start: slot, run }) => (
                       <li key={slot.id}>
                         <button
                           type="button"
-                          disabled={isShop}
+                          disabled={isShop || !run}
                           onClick={() => book(listService?.id ?? null, slot)}
-                          className="rounded-full border border-border px-3 py-1.5 text-sm enabled:hover:bg-secondary"
+                          className={`${timeChipClass} border-border enabled:hover:bg-secondary`}
                         >
                           {formatTime(slot.starts_at)}
                         </button>

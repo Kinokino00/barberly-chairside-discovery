@@ -9,7 +9,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { useProfile } from "@/hooks/use-profile";
 import { usePlatformSettings } from "@/hooks/use-settings";
 import { supabase } from "@/integrations/supabase/client";
-import { errMessage, formatDay, formatPrice, formatTime } from "@/lib/booking";
+import { errMessage, formatDay, formatPrice, formatTime, paymentDeadline } from "@/lib/booking";
 
 const statusText: Record<string, string> = {
   pending_payment: "待付款 / Pending payment",
@@ -28,7 +28,9 @@ export default function BookingsPage({ user }: { user: User }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("bookings_with_start")
-        .select("id, status, price, starts_at, ends_at, services(name, barbers(id, name))")
+        .select(
+          "id, status, price, created_at, starts_at, ends_at, services(name, barbers(id, name))",
+        )
         // A shop can also read bookings of its own barbers; this page lists only mine.
         .eq("customer_id", user.id)
         // Cancelled bookings hold no slots, so they have no start time and sort last.
@@ -93,6 +95,12 @@ export default function BookingsPage({ user }: { user: User }) {
                   {" · "}
                   {statusText[booking.status ?? ""] ?? booking.status}
                 </p>
+                {booking.status === "pending_payment" && booking.created_at && (
+                  <p className="mt-1 text-sm text-destructive">
+                    {formatDay(paymentDeadline(booking.created_at))}{" "}
+                    {formatTime(paymentDeadline(booking.created_at))} 前未付款會自動取消
+                  </p>
+                )}
               </div>
               {booking.status !== "cancelled" && booking.id && (
                 <button

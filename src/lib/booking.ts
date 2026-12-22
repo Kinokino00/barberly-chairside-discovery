@@ -29,6 +29,42 @@ export function startOptions(slots: SlotWithHold[], count: number): StartOption[
   });
 }
 
+export interface TimeOption {
+  start: SlotWithHold;
+  /** The slots a booking from here would hold, or null if it can't start here. */
+  run: SlotWithHold[] | null;
+}
+
+/** Every slot in time order, with the ones a `count`-slot service can't start at marked. */
+export function timeOptions(slots: SlotWithHold[], count: number, now: number): TimeOption[] {
+  const runs = new Map(startOptions(slots, count).map((o) => [o.start.id, o.run]));
+  return [...slots]
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))
+    .map((start) => ({
+      start,
+      run: Date.parse(start.starts_at) > now ? (runs.get(start.id) ?? null) : null,
+    }));
+}
+
+/** Midnight today in Taipei. */
+export function startOfToday(): string {
+  const day = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
+  return new Date(`${day}T00:00:00+08:00`).toISOString();
+}
+
+/** Unpaid bookings are cancelled at 18:00 Taipei time on the day after they were made. */
+export function paymentDeadline(createdAt: string): string {
+  const day = new Date(createdAt).toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
+  const at = new Date(`${day}T18:00:00+08:00`);
+  at.setUTCDate(at.getUTCDate() + 1);
+  return at.toISOString();
+}
+
+export const unavailableNote = "灰色時間不能預約：已被預約、已過時間，或後面的連續空檔不夠。";
+
+export const timeChipClass =
+  "rounded-full border px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:line-through disabled:opacity-60";
+
 // Every booking time is shown in the shop's time zone, whatever the visitor's browser uses.
 const timeZone = "Asia/Taipei";
 

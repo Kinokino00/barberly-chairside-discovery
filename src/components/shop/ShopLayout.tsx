@@ -20,8 +20,11 @@ export function ShopLayout({ children }: { children: ReactNode }) {
             <NavLink to="/shop" end className={linkClass}>
               店家設定 / Shop
             </NavLink>
-            <NavLink to="/shop/bookings" className={linkClass}>
-              服務與時段 / Bookings
+            <NavLink to="/shop/bookings" end className={linkClass}>
+              服務與時段 / Schedule
+            </NavLink>
+            <NavLink to="/shop/reservations" className={linkClass}>
+              預約清單 / Bookings
             </NavLink>
           </nav>
           <button

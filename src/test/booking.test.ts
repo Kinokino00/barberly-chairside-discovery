@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { formatTime, startOptions, type SlotWithHold } from "@/lib/booking";
+import {
+  formatTime,
+  paymentDeadline,
+  startOptions,
+  timeOptions,
+  type SlotWithHold,
+} from "@/lib/booking";
 
 const slot = (id: string, from: string, to: string, held = false): SlotWithHold => ({
   id,
@@ -37,6 +43,25 @@ describe("startOptions", () => {
       slot("z", "17:30", "18:00"),
     ];
     expect(startOptions(end, 3).map((o) => o.start.id)).toEqual(["x"]);
+  });
+
+  it("keeps unavailable times in the list, without a run", () => {
+    const options = timeOptions(day, 3, Date.parse("2026-12-23T09:00:00+08:00"));
+    expect(options.map((o) => [o.start.id, o.run !== null])).toEqual([
+      ["a", true],
+      ["b", false],
+      ["c", false],
+      ["d", false],
+      ["e", false],
+    ]);
+    const later = timeOptions(day, 1, Date.parse("2026-12-23T10:30:00+08:00"));
+    expect(later.filter((o) => o.run).map((o) => o.start.id)).toEqual(["c", "e"]);
+  });
+
+  it("gives unpaid bookings until 18:00 Taipei time the next day", () => {
+    const deadline = Date.parse("2026-12-23T18:00:00+08:00");
+    expect(Date.parse(paymentDeadline("2026-12-22T00:10:00+08:00"))).toBe(deadline);
+    expect(Date.parse(paymentDeadline("2026-12-22T23:50:00+08:00"))).toBe(deadline);
   });
 
   it("shows times in Taipei time", () => {
