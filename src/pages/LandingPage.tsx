@@ -1,6 +1,6 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { BadgeCheck, CalendarCheck, ShieldCheck, Star } from "lucide-react";
-import { z } from "zod";
+import { useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { BarberCard } from "@/components/BarberCard";
 import { LandingHeader } from "@/components/LandingHeader";
@@ -9,11 +9,6 @@ import heroCopper from "@/assets/hero-copper-bob.jpg.asset.json";
 import heroFade from "@/assets/hero-precision-fade.jpg.asset.json";
 import { barbers, serviceFilters, type ServiceFilter } from "@/data/barbers";
 import { filterBarbers } from "@/lib/barber-search";
-
-const landingSearchSchema = z.object({
-  q: z.string().default("").catch(""),
-  service: z.string().default("All").catch("All"),
-});
 
 const features = [
   { label: "Verified Barbers", icon: BadgeCheck },
@@ -24,52 +19,32 @@ const features = [
 
 const partnerSalons = ["HUSH", "GOODFORM", "NORTH ROOM", "FADED.", "MISTER & CO."];
 
-export const Route = createFileRoute("/")({
-  validateSearch: landingSearchSchema,
-  head: () => ({
-    meta: [
-      { title: "Barberly — Find your barber. Love your hair." },
-      {
-        name: "description",
-        content: "Discover trusted barbers and hair stylists, compare their craft, and find your next look with Barberly.",
-      },
-      { property: "og:title", content: "Barberly — Style with Confident Hair" },
-      {
-        property: "og:description",
-        content: "A considered way to discover your next barber and book with confidence.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:image", content: heroCopper.url },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: heroCopper.url },
-    ],
-  }),
-  component: LandingPage,
-});
+export default function LandingPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const q = searchParams.get("q") ?? "";
+  const service = searchParams.get("service") ?? "All";
 
-function LandingPage() {
-  const { q, service } = Route.useSearch();
-  const navigate = useNavigate({ from: "/" });
+  useEffect(() => {
+    document.title = "Barberly — Find your barber. Love your hair.";
+  }, []);
   const activeService: ServiceFilter = serviceFilters.includes(service as ServiceFilter)
     ? (service as ServiceFilter)
     : "All";
   const filteredBarbers = filterBarbers(barbers, q, activeService);
 
-  const updateQuery = (value: string) => {
-    void navigate({
-      to: ".",
-      replace: true,
-      search: (previous) => ({ ...previous, q: value }),
-    });
+  const setParam = (key: "q" | "service", value: string) => {
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.set(key, value);
+        return next;
+      },
+      { replace: true },
+    );
   };
 
-  const updateService = (value: ServiceFilter) => {
-    void navigate({
-      to: ".",
-      replace: true,
-      search: (previous) => ({ ...previous, service: value }),
-    });
-  };
+  const updateQuery = (value: string) => setParam("q", value);
+  const updateService = (value: ServiceFilter) => setParam("service", value);
 
   const scrollToPopular = () => {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -113,7 +88,8 @@ function LandingPage() {
                 <span className="mt-2 block font-medium italic">Confident Hair</span>
               </h1>
               <p className="mx-auto mt-7 max-w-md text-sm leading-7 text-muted-foreground sm:text-base">
-                Good hair changes everything. Meet trusted barbers who understand your look, your routine, and you.
+                Good hair changes everything. Meet trusted barbers who understand your look, your
+                routine, and you.
               </p>
             </div>
 
@@ -143,7 +119,10 @@ function LandingPage() {
               placeholder="Find your stylist or search a style"
               variant="hero"
             />
-            <div className="mt-5 flex flex-wrap justify-center gap-2" aria-label="Filter by service">
+            <div
+              className="mt-5 flex flex-wrap justify-center gap-2"
+              aria-label="Filter by service"
+            >
               {serviceFilters.map((filter) => (
                 <button
                   key={filter}
@@ -182,7 +161,9 @@ function LandingPage() {
 
         <section className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 md:px-10 lg:px-14 lg:py-24">
           <div className="reveal mx-auto max-w-2xl text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-muted-foreground">Why Barberly</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-muted-foreground">
+              Why Barberly
+            </p>
             <h2 className="mt-3 font-serif text-4xl font-medium tracking-[-0.035em] sm:text-5xl">
               Best booking experience
             </h2>
@@ -210,11 +191,16 @@ function LandingPage() {
           <div className="mx-auto max-w-[1440px] px-5 sm:px-8 md:px-10 lg:px-14">
             <div className="reveal flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-muted-foreground">Meet your next barber</p>
-                <h2 className="mt-3 font-serif text-5xl font-medium tracking-[-0.04em] sm:text-6xl">Popular</h2>
+                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-muted-foreground">
+                  Meet your next barber
+                </p>
+                <h2 className="mt-3 font-serif text-5xl font-medium tracking-[-0.04em] sm:text-6xl">
+                  Popular
+                </h2>
               </div>
               <p className="text-sm text-muted-foreground" aria-live="polite">
-                {filteredBarbers.length} {filteredBarbers.length === 1 ? "barber" : "barbers"} to discover
+                {filteredBarbers.length} {filteredBarbers.length === 1 ? "barber" : "barbers"} to
+                discover
               </p>
             </div>
 
@@ -228,13 +214,13 @@ function LandingPage() {
               <div className="mt-9 rounded-3xl border border-dashed border-border bg-card px-6 py-16 text-center">
                 <h3 className="font-serif text-3xl font-medium">No exact match, yet.</h3>
                 <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-muted-foreground">
-                  Try another name, place, or service. Your next favorite barber may be one small search away.
+                  Try another name, place, or service. Your next favorite barber may be one small
+                  search away.
                 </p>
                 <button
                   type="button"
                   onClick={() => {
-                    updateQuery("");
-                    updateService("All");
+                    setSearchParams({}, { replace: true });
                   }}
                   className="mt-6 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
                 >

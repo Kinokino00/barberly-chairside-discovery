@@ -1,7 +1,6 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Check } from "lucide-react";
-import { useState, type FormEvent } from "react";
-import { z } from "zod";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { Wordmark } from "@/components/Wordmark";
 import heroCopper from "@/assets/hero-copper-bob.jpg.asset.json";
@@ -9,34 +8,10 @@ import { useSession } from "@/hooks/use-session";
 import { supabase } from "@/integrations/supabase/client";
 import type { AccountRole } from "@/lib/account-role";
 
-const loginSearchSchema = z.object({
-  mode: z.string().default("signin").catch("signin"),
-});
-
-export const Route = createFileRoute("/login")({
-  validateSearch: loginSearchSchema,
-  head: () => ({
-    meta: [
-      { title: "Sign in or join Barberly" },
-      {
-        name: "description",
-        content: "Sign in to Barberly or create a Customer or Barber account.",
-      },
-      { property: "og:title", content: "Your Barberly account" },
-      { property: "og:description", content: "One account for better hair days and great barbering." },
-      { property: "og:type", content: "website" },
-      { property: "og:image", content: heroCopper.url },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: heroCopper.url },
-    ],
-  }),
-  component: LoginPage,
-});
-
-function LoginPage() {
-  const search = Route.useSearch();
-  const mode = search.mode === "signup" ? "signup" : "signin";
-  const navigate = useNavigate({ from: "/login" });
+export default function LoginPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const mode = searchParams.get("mode") === "signup" ? "signup" : "signin";
+  const navigate = useNavigate();
   const { user, isReady } = useSession();
   const [role, setRole] = useState<AccountRole>("customer");
   const [email, setEmail] = useState("");
@@ -48,12 +23,12 @@ function LoginPage() {
   const setMode = (nextMode: "signin" | "signup") => {
     setError(null);
     setNotice(null);
-    void navigate({
-      to: ".",
-      replace: true,
-      search: (previous) => ({ ...previous, mode: nextMode }),
-    });
+    setSearchParams({ mode: nextMode }, { replace: true });
   };
+
+  useEffect(() => {
+    document.title = "Sign in or join Barberly";
+  }, []);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -83,7 +58,7 @@ function LoginPage() {
         return;
       }
 
-      await navigate({ to: "/barbers", replace: true });
+      await navigate("/barbers", { replace: true });
       return;
     }
 
@@ -95,7 +70,7 @@ function LoginPage() {
       return;
     }
 
-    await navigate({ to: "/barbers", replace: true });
+    await navigate("/barbers", { replace: true });
   };
 
   return (
@@ -110,7 +85,9 @@ function LoginPage() {
           className="absolute inset-0 size-full object-cover"
         />
         <div className="absolute inset-x-8 bottom-8 rounded-3xl border border-border/60 bg-card/95 p-7 shadow-card">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-muted-foreground">Your look, considered</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-muted-foreground">
+            Your look, considered
+          </p>
           <p className="mt-3 max-w-md font-serif text-4xl font-medium leading-tight tracking-[-0.035em]">
             Great hair starts with the right person.
           </p>
@@ -126,8 +103,12 @@ function LoginPage() {
               <span className="mx-auto grid size-12 place-items-center rounded-full bg-secondary text-foreground">
                 <Check aria-hidden="true" className="size-5" />
               </span>
-              <h1 className="mt-6 font-serif text-4xl font-medium tracking-[-0.035em]">You’re already in.</h1>
-              <p className="mt-3 break-words text-sm leading-6 text-muted-foreground">Signed in as {user.email}</p>
+              <h1 className="mt-6 font-serif text-4xl font-medium tracking-[-0.035em]">
+                You’re already in.
+              </h1>
+              <p className="mt-3 break-words text-sm leading-6 text-muted-foreground">
+                Signed in as {user.email}
+              </p>
               <Link
                 to="/barbers"
                 className="mt-7 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition-transform hover:-translate-y-0.5 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
@@ -138,14 +119,19 @@ function LoginPage() {
             </section>
           ) : (
             <section className="reveal w-full">
-              <div className="grid grid-cols-2 rounded-full bg-secondary p-1" aria-label="Account action">
+              <div
+                className="grid grid-cols-2 rounded-full bg-secondary p-1"
+                aria-label="Account action"
+              >
                 <button
                   type="button"
                   data-testid="signin-mode"
                   aria-pressed={mode === "signin"}
                   onClick={() => setMode("signin")}
                   className={`rounded-full px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring ${
-                    mode === "signin" ? "bg-card text-foreground shadow-card" : "text-muted-foreground"
+                    mode === "signin"
+                      ? "bg-card text-foreground shadow-card"
+                      : "text-muted-foreground"
                   }`}
                 >
                   Sign in
@@ -156,7 +142,9 @@ function LoginPage() {
                   aria-pressed={mode === "signup"}
                   onClick={() => setMode("signup")}
                   className={`rounded-full px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring ${
-                    mode === "signup" ? "bg-card text-foreground shadow-card" : "text-muted-foreground"
+                    mode === "signup"
+                      ? "bg-card text-foreground shadow-card"
+                      : "text-muted-foreground"
                   }`}
                 >
                   Create account
@@ -187,11 +175,15 @@ function LoginPage() {
                         aria-pressed={role === "customer"}
                         onClick={() => setRole("customer")}
                         className={`rounded-xl px-4 py-3 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring ${
-                          role === "customer" ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-secondary"
+                          role === "customer"
+                            ? "bg-primary text-primary-foreground"
+                            : "text-foreground hover:bg-secondary"
                         }`}
                       >
                         <span className="block text-sm font-semibold">Customer</span>
-                        <span className={`mt-0.5 block text-xs ${role === "customer" ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
+                        <span
+                          className={`mt-0.5 block text-xs ${role === "customer" ? "text-primary-foreground/70" : "text-muted-foreground"}`}
+                        >
                           I want to book
                         </span>
                       </button>
@@ -200,11 +192,15 @@ function LoginPage() {
                         aria-pressed={role === "shop"}
                         onClick={() => setRole("shop")}
                         className={`rounded-xl px-4 py-3 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring ${
-                          role === "shop" ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-secondary"
+                          role === "shop"
+                            ? "bg-primary text-primary-foreground"
+                            : "text-foreground hover:bg-secondary"
                         }`}
                       >
                         <span className="block text-sm font-semibold">Barber</span>
-                        <span className={`mt-0.5 block text-xs ${role === "shop" ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
+                        <span
+                          className={`mt-0.5 block text-xs ${role === "shop" ? "text-primary-foreground/70" : "text-muted-foreground"}`}
+                        >
                           I offer services
                         </span>
                       </button>
@@ -246,12 +242,18 @@ function LoginPage() {
                 </div>
 
                 {error && (
-                  <p role="alert" className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm leading-6 text-destructive">
+                  <p
+                    role="alert"
+                    className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm leading-6 text-destructive"
+                  >
                     {error}
                   </p>
                 )}
                 {notice && (
-                  <p role="status" className="rounded-2xl bg-secondary px-4 py-3 text-sm leading-6 text-secondary-foreground">
+                  <p
+                    role="status"
+                    className="rounded-2xl bg-secondary px-4 py-3 text-sm leading-6 text-secondary-foreground"
+                  >
                     {notice}
                   </p>
                 )}
@@ -268,7 +270,8 @@ function LoginPage() {
               </form>
 
               <p className="mt-6 text-center text-xs leading-5 text-muted-foreground">
-                By continuing, you agree to keep your account secure and treat the Barberly community with care.
+                By continuing, you agree to keep your account secure and treat the Barberly
+                community with care.
               </p>
             </section>
           )}

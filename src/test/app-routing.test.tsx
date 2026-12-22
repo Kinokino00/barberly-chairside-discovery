@@ -1,17 +1,37 @@
-import { QueryClient } from "@tanstack/react-query";
-import { createRouter, rootRouteId } from "@tanstack/react-router";
-import { describe, expect, it } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
 
-import { routeTree } from "@/routeTree.gen";
+import App from "@/App";
 
-// Match routes without running loaders or rendering: loaders may need a server or
-// network the test run lacks, and jsdom never loads the stylesheets React waits on.
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    auth: {
+      getUser: () => Promise.resolve({ data: { user: null }, error: null }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+    },
+  },
+}));
+
+function renderAt(path: string) {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
 describe("App routing", () => {
-  it.each(["/", "/login", "/barbers"])("matches a page for %s instead of falling back to not found", (path) => {
-    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+  it("shows the landing page at /", () => {
+    renderAt("/");
+    expect(screen.getByText("Confident Hair")).toBeInTheDocument();
+  });
 
-    const matches = router.matchRoutes(path);
-
-    expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
+  it.each(["/login", "/barbers"])("shows the sign-in form at %s when signed out", async (path) => {
+    renderAt(path);
+    expect(await screen.findByText("Welcome back.")).toBeInTheDocument();
   });
 });

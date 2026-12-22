@@ -1,33 +1,23 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import type { User } from "@supabase/supabase-js";
 import { ArrowRight, CalendarDays, LogOut, Scissors } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Wordmark } from "@/components/Wordmark";
 import { supabase } from "@/integrations/supabase/client";
 import { accountRoleFromMetadata } from "@/lib/account-role";
 
-export const Route = createFileRoute("/_authenticated/barbers")({
-  head: () => ({
-    meta: [
-      { title: "Your Barberly space" },
-      { name: "description", content: "Your role-aware Barberly account space." },
-      { property: "og:title", content: "Your Barberly space" },
-      { property: "og:description", content: "Barber browsing, booking, and shop tools are taking shape." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
-  component: BarbersPage,
-});
-
-function BarbersPage() {
-  const { user } = Route.useRouteContext();
+export default function BarbersPage({ user }: { user: User }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const isBarber = accountRoleFromMetadata(user.user_metadata) === "shop";
+
+  useEffect(() => {
+    document.title = "Your Barberly space";
+  }, []);
 
   const handleSignOut = async () => {
     setIsSigningOut(true);
@@ -41,7 +31,7 @@ function BarbersPage() {
       return;
     }
 
-    await navigate({ to: "/login", replace: true });
+    await navigate("/login", { replace: true });
   };
 
   return (
@@ -88,7 +78,9 @@ function BarbersPage() {
                 Coming soon
               </div>
               <h1 className="mt-6 max-w-xl font-serif text-5xl font-medium leading-[0.98] tracking-[-0.045em] sm:text-6xl">
-                {isBarber ? "Your craft deserves a beautiful home." : "Your next great cut is taking shape."}
+                {isBarber
+                  ? "Your craft deserves a beautiful home."
+                  : "Your next great cut is taking shape."}
               </h1>
               <p className="mt-7 max-w-2xl text-base leading-8 text-muted-foreground">
                 {isBarber
@@ -107,7 +99,9 @@ function BarbersPage() {
                   <CalendarDays aria-hidden="true" className="size-8" strokeWidth={1.4} />
                 </span>
                 <p className="mt-6 font-serif text-3xl font-medium">Good things, well made.</p>
-                <p className="mt-2 text-sm text-muted-foreground">We’ll see you in the next milestone.</p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  We’ll see you in the next milestone.
+                </p>
               </div>
             </div>
           </div>
@@ -116,7 +110,11 @@ function BarbersPage() {
         <div className="reveal reveal-delay-1 mt-6 flex justify-end">
           <button
             type="button"
-            onClick={() => toast.info("There’s nothing else to explore just yet — the next milestone is on its way.")}
+            onClick={() =>
+              toast.info(
+                "There’s nothing else to explore just yet — the next milestone is on its way.",
+              )
+            }
             className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
           >
             What’s next?
