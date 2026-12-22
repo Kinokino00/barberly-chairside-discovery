@@ -9,6 +9,7 @@ import { SessionContext } from "@/hooks/use-session";
 import { supabase } from "@/integrations/supabase/client";
 import BarberDetailPage from "@/pages/BarberDetailPage";
 import BarbersPage from "@/pages/BarbersPage";
+import BookingSuccessPage from "@/pages/BookingSuccessPage";
 import BookingsPage from "@/pages/BookingsPage";
 import LandingPage from "@/pages/LandingPage";
 import LoginPage from "@/pages/LoginPage";
@@ -65,6 +66,10 @@ export default function App() {
         <Route
           path="/bookings"
           element={<RequireAuth>{(current) => <BookingsPage user={current} />}</RequireAuth>}
+        />
+        <Route
+          path="/bookings/success"
+          element={<RequireAuth>{(current) => <BookingSuccessPage user={current} />}</RequireAuth>}
         />
         <Route
           path="/shop"

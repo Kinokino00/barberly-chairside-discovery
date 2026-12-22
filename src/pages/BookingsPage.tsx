@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-import { cardClass, secondaryButtonClass } from "@/components/shop/styles";
+import { cardClass, primaryButtonClass, secondaryButtonClass } from "@/components/shop/styles";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useProfile } from "@/hooks/use-profile";
 import { usePlatformSettings } from "@/hooks/use-settings";
 import { supabase } from "@/integrations/supabase/client";
 import { errMessage, formatDay, formatPrice, formatTime, paymentDeadline } from "@/lib/booking";
+import { payForBooking } from "@/lib/checkout";
 
 const statusText: Record<string, string> = {
   pending_payment: "待付款 / Pending payment",
@@ -22,6 +23,8 @@ export default function BookingsPage({ user }: { user: User }) {
   const { data: profile } = useProfile(user.id);
   const settings = usePlatformSettings();
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+
+  const [payingId, setPayingId] = useState<string | null>(null);
 
   const bookings = useQuery({
     queryKey: ["my-bookings", user.id],
@@ -59,6 +62,23 @@ export default function BookingsPage({ user }: { user: User }) {
     await queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
     await queryClient.invalidateQueries({ queryKey: ["availability"] });
   };
+
+  const pay = async (id: string) => {
+    setPayingId(id);
+    try {
+      await payForBooking(id);
+    } catch (e) {
+      setPayingId(null);
+      toast.error(errMessage(e));
+    }
+  };
+
+  // Coming back from Stripe with the browser's Back button can restore the page as it was left.
+  useEffect(() => {
+    const reset = () => setPayingId(null);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
   const error = bookings.error ?? settings.error;
 
@@ -102,15 +122,25 @@ export default function BookingsPage({ user }: { user: User }) {
                   </p>
                 )}
               </div>
-              {booking.status !== "cancelled" && booking.id && (
-                <button
-                  type="button"
-                  disabled={cancellingId === booking.id}
-                  onClick={() => cancel(booking.id as string)}
-                  className={secondaryButtonClass}
-                >
-                  取消預約
-                </button>
+              {booking.status === "pending_payment" && booking.id && (
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={payingId !== null}
+                    onClick={() => pay(booking.id as string)}
+                    className={primaryButtonClass}
+                  >
+                    {payingId === booking.id ? "前往付款…" : "付款"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={cancellingId === booking.id}
+                    onClick={() => cancel(booking.id as string)}
+                    className={secondaryButtonClass}
+                  >
+                    取消預約
+                  </button>
+                </div>
               )}
             </div>
           </article>

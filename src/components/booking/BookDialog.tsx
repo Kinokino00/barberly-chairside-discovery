@@ -16,6 +16,7 @@ import {
   unavailableNote,
   type SlotWithHold,
 } from "@/lib/booking";
+import { payForBooking } from "@/lib/checkout";
 
 interface BookDialogProps {
   services: Tables<"services">[];
@@ -62,21 +63,24 @@ export function BookDialog({
   const confirm = async () => {
     if (!service || !chosen) return;
     setIsSaving(true);
-    // M2.1 will open Stripe Checkout with the booking id returned here.
-    const { error } = await supabase.rpc("create_booking", {
+    const { data: bookingId, error } = await supabase.rpc("create_booking", {
       p_service_id: service.id,
       p_start_slot_id: chosen.start.id,
     });
     await queryClient.invalidateQueries({ queryKey: ["availability"] });
-    setIsSaving(false);
     if (error) {
+      setIsSaving(false);
       setStartId(null);
       toast.error(errMessage(error));
       return;
     }
     await queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
-    toast.success("預約成功，可到「我的預約」查看");
-    onClose();
+    try {
+      await payForBooking(bookingId);
+    } catch (e) {
+      toast.error(`時段已保留，但${errMessage(e)}。可到「我的預約」付款。`);
+      onClose();
+    }
   };
 
   return (
@@ -174,7 +178,7 @@ export function BookDialog({
             disabled={!chosen || isSaving}
             className={primaryButtonClass}
           >
-            {isSaving ? "預約中…" : "確認預約"}
+            {isSaving ? "前往付款…" : "確認並付款"}
           </button>
         </div>
       </DialogContent>
