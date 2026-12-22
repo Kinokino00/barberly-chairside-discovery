@@ -10,7 +10,7 @@ import { useProfile } from "@/hooks/use-profile";
 import { useSession } from "@/hooks/use-session";
 import { usePlatformSettings } from "@/hooks/use-settings";
 import { supabase } from "@/integrations/supabase/client";
-import { formatDay, formatPrice, formatTime, type SlotWithHold } from "@/lib/booking";
+import { formatDay, formatPrice, formatTime, startOptions, type SlotWithHold } from "@/lib/booking";
 import { sortPhotos } from "@/lib/photos";
 
 export default function BarberDetailPage() {
@@ -19,7 +19,11 @@ export default function BarberDetailPage() {
   const { user, isReady } = useSession();
   const { data: profile } = useProfile(user?.id);
   const settings = usePlatformSettings();
-  const [dialog, setDialog] = useState<{ serviceId: string | null } | null>(null);
+  const [dialog, setDialog] = useState<{
+    serviceId: string | null;
+    start?: SlotWithHold | undefined;
+  } | null>(null);
+  const [listServiceId, setListServiceId] = useState<string | null>(null);
 
   const barber = useQuery({
     queryKey: ["barber", id],
@@ -61,20 +65,24 @@ export default function BarberDetailPage() {
   const data = barber.data;
   const isShop = profile?.role === "shop";
   const services = [...(data?.services ?? [])].sort((a, b) => a.price - b.price);
-  const freeSlots = (availability.data ?? []).filter((s) => !s.held);
+  const listService = services.find((s) => s.id === listServiceId) ?? services[0];
+  // Only times the listed service can start at: it needs that many free slots in a row.
+  const starts = listService
+    ? startOptions(availability.data ?? [], listService.required_slots).map((o) => o.start)
+    : [];
   const days = new Map<string, SlotWithHold[]>();
-  for (const slot of freeSlots) {
+  for (const slot of starts) {
     const day = formatDay(slot.starts_at);
     days.set(day, [...(days.get(day) ?? []), slot]);
   }
 
-  const book = (serviceId: string | null) => {
+  const book = (serviceId: string | null, start?: SlotWithHold) => {
     if (!isReady) return;
     if (!user) {
       void navigate(`/login?next=${encodeURIComponent(`/barbers/${id}`)}`);
       return;
     }
-    setDialog({ serviceId });
+    setDialog({ serviceId, start });
   };
 
   const error = barber.error ?? availability.error ?? settings.error;
@@ -136,20 +144,39 @@ export default function BarberDetailPage() {
 
             <section className={cardClass}>
               <h2 className={headingClass}>可預約時段 / Available</h2>
-              <p className="mt-1 text-sm text-muted-foreground">台北時間</p>
-              {availability.data && freeSlots.length === 0 && (
-                <p className="mt-4">目前沒有可預約的時段。</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                先選服務，下面只列出這個服務可以開始的時間（台北時間）。
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {services.map((service) => (
+                  <button
+                    key={service.id}
+                    type="button"
+                    aria-pressed={service.id === listService?.id}
+                    onClick={() => setListServiceId(service.id)}
+                    className={`rounded-full border px-3 py-1.5 text-sm ${service.id === listService?.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-secondary"}`}
+                  >
+                    {service.name}
+                  </button>
+                ))}
+              </div>
+              {availability.data && starts.length === 0 && (
+                <p className="mt-4">這個服務目前沒有可預約的時間。</p>
               )}
               {[...days].map(([day, daySlots]) => (
                 <div key={day} className="mt-4">
                   <h3 className="font-semibold">{day}</h3>
                   <ul className="mt-2 flex flex-wrap gap-2">
                     {daySlots.map((slot) => (
-                      <li
-                        key={slot.id}
-                        className="rounded-full border border-border px-3 py-1.5 text-sm"
-                      >
-                        {formatTime(slot.starts_at)}
+                      <li key={slot.id}>
+                        <button
+                          type="button"
+                          disabled={isShop}
+                          onClick={() => book(listService?.id ?? null, slot)}
+                          className="rounded-full border border-border px-3 py-1.5 text-sm enabled:hover:bg-secondary"
+                        >
+                          {formatTime(slot.starts_at)}
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -164,6 +191,7 @@ export default function BarberDetailPage() {
                 currency={settings.data.currency}
                 slotMinutes={settings.data.slot_minutes}
                 initialServiceId={dialog.serviceId}
+                initialStart={dialog.start}
                 onClose={() => setDialog(null)}
               />
             )}

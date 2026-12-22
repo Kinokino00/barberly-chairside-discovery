@@ -21,6 +21,8 @@ interface BookDialogProps {
   currency: string;
   slotMinutes: number;
   initialServiceId: string | null;
+  /** A start time already picked on the page. */
+  initialStart?: SlotWithHold | undefined;
   onClose: () => void;
 }
 
@@ -33,12 +35,15 @@ export function BookDialog({
   currency,
   slotMinutes,
   initialServiceId,
+  initialStart,
   onClose,
 }: BookDialogProps) {
   const queryClient = useQueryClient();
   const [serviceId, setServiceId] = useState(initialServiceId);
-  const [day, setDay] = useState<string | null>(null);
-  const [startId, setStartId] = useState<string | null>(null);
+  const [day, setDay] = useState<string | null>(
+    initialStart ? formatDay(initialStart.starts_at) : null,
+  );
+  const [startId, setStartId] = useState<string | null>(initialStart?.id ?? null);
   const [isSaving, setIsSaving] = useState(false);
 
   const service = services.find((s) => s.id === serviceId);

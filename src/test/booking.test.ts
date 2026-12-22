@@ -30,6 +30,15 @@ describe("startOptions", () => {
     expect(starts(4)).toEqual([]);
   });
 
+  it("never starts a three-slot service in the last two slots of the day", () => {
+    const end = [
+      slot("x", "16:30", "17:00"),
+      slot("y", "17:00", "17:30"),
+      slot("z", "17:30", "18:00"),
+    ];
+    expect(startOptions(end, 3).map((o) => o.start.id)).toEqual(["x"]);
+  });
+
   it("shows times in Taipei time", () => {
     expect(formatTime("2026-12-23T02:00:00Z")).toBe("10:00");
   });
