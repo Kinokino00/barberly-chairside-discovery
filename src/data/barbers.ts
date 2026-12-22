@@ -1,7 +1,7 @@
-import amaraImage from "@/assets/barber-amara.jpg.asset.json";
-import julesImage from "@/assets/barber-jules.jpg.asset.json";
-import marcusImage from "@/assets/barber-marcus.jpg.asset.json";
-import sofiaImage from "@/assets/barber-sofia.jpg.asset.json";
+import amaraImage from "@/assets/barber-amara.jpg";
+import julesImage from "@/assets/barber-jules.jpg";
+import marcusImage from "@/assets/barber-marcus.jpg";
+import sofiaImage from "@/assets/barber-sofia.jpg";
 
 export const serviceFilters = ["All", "Cut", "Color", "Perm", "Beard"] as const;
 
@@ -31,7 +31,7 @@ export const barbers: Barber[] = [
     rating: 4.9,
     reviews: 128,
     startingPrice: 48,
-    image: marcusImage.url,
+    image: marcusImage,
     imageAlt: "Marcus Chen in his warm, modern barber studio",
   },
   {
@@ -43,7 +43,7 @@ export const barbers: Barber[] = [
     rating: 4.8,
     reviews: 96,
     startingPrice: 65,
-    image: sofiaImage.url,
+    image: sofiaImage,
     imageAlt: "Sofia Reyes with long, softly highlighted curls",
   },
   {
@@ -55,7 +55,7 @@ export const barbers: Barber[] = [
     rating: 5,
     reviews: 74,
     startingPrice: 52,
-    image: julesImage.url,
+    image: julesImage,
     imageAlt: "Jules Bennett wearing a charcoal barber apron",
   },
   {
@@ -67,7 +67,7 @@ export const barbers: Barber[] = [
     rating: 4.9,
     reviews: 112,
     startingPrice: 58,
-    image: amaraImage.url,
+    image: amaraImage,
     imageAlt: "Amara Cole with sculptural natural coils",
   },
 ];

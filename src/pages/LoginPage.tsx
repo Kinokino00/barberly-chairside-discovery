@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { Wordmark } from "@/components/Wordmark";
-import heroCopper from "@/assets/hero-copper-bob.jpg.asset.json";
+import heroCopper from "@/assets/hero-copper-bob.jpg";
 import { useSession } from "@/hooks/use-session";
 import { supabase } from "@/integrations/supabase/client";
 import type { AccountRole } from "@/lib/account-role";
@@ -77,7 +77,7 @@ export default function LoginPage() {
     <div className="min-h-screen bg-background lg:grid lg:grid-cols-[0.92fr_1.08fr]">
       <aside className="relative hidden min-h-screen overflow-hidden bg-secondary lg:block">
         <img
-          src={heroCopper.url}
+          src={heroCopper}
           alt="A beautifully cut copper bob"
           width={1104}
           height={1472}

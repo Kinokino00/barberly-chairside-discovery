@@ -5,8 +5,8 @@ import { useSearchParams } from "react-router-dom";
 import { BarberCard } from "@/components/BarberCard";
 import { LandingHeader } from "@/components/LandingHeader";
 import { SearchField } from "@/components/SearchField";
-import heroCopper from "@/assets/hero-copper-bob.jpg.asset.json";
-import heroFade from "@/assets/hero-precision-fade.jpg.asset.json";
+import heroCopper from "@/assets/hero-copper-bob.jpg";
+import heroFade from "@/assets/hero-precision-fade.jpg";
 import { barbers, serviceFilters, type ServiceFilter } from "@/data/barbers";
 import { filterBarbers } from "@/lib/barber-search";
 
@@ -64,7 +64,7 @@ export default function LandingPage() {
             <div className="reveal reveal-delay-1 order-2 col-span-1 lg:order-1 lg:mt-20">
               <div className="aspect-[3/4] overflow-hidden rounded-b-3xl rounded-t-[8rem] bg-secondary sm:rounded-t-[10rem]">
                 <img
-                  src={heroCopper.url}
+                  src={heroCopper}
                   alt="A precise copper bob created by an expert stylist"
                   width={1104}
                   height={1472}
@@ -96,7 +96,7 @@ export default function LandingPage() {
             <div className="reveal reveal-delay-2 order-3 col-span-1 lg:order-3">
               <div className="aspect-[3/4] overflow-hidden rounded-b-3xl rounded-t-[8rem] bg-secondary sm:rounded-t-[10rem]">
                 <img
-                  src={heroFade.url}
+                  src={heroFade}
                   alt="A barber carefully finishing a client's textured fade"
                   width={1104}
                   height={1472}
