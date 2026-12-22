@@ -1,38 +1,22 @@
-import { useQueryClient } from "@tanstack/react-query";
 import type { User } from "@supabase/supabase-js";
 import { ArrowRight, CalendarDays, LogOut, Scissors } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, Navigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Wordmark } from "@/components/Wordmark";
-import { supabase } from "@/integrations/supabase/client";
-import { accountRoleFromMetadata } from "@/lib/account-role";
+import { useProfile } from "@/hooks/use-profile";
+import { useSignOut } from "@/hooks/use-sign-out";
 
 export default function BarbersPage({ user }: { user: User }) {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const [isSigningOut, setIsSigningOut] = useState(false);
-  const isBarber = accountRoleFromMetadata(user.user_metadata) === "shop";
+  const { signOut, isSigningOut } = useSignOut();
+  const { data: profile } = useProfile(user.id);
 
   useEffect(() => {
     document.title = "Your Barberly space";
   }, []);
 
-  const handleSignOut = async () => {
-    setIsSigningOut(true);
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    const { error } = await supabase.auth.signOut();
-
-    if (error) {
-      setIsSigningOut(false);
-      toast.error("We couldn’t sign you out. Please try again.");
-      return;
-    }
-
-    await navigate("/login", { replace: true });
-  };
+  if (profile?.role === "shop") return <Navigate to="/shop" replace />;
 
   return (
     <div className="min-h-screen bg-background">
@@ -42,15 +26,18 @@ export default function BarbersPage({ user }: { user: User }) {
           <div className="flex min-w-0 items-center justify-end gap-3">
             <div className="hidden min-w-0 items-center gap-2 sm:flex">
               <p className="truncate text-sm text-muted-foreground">Hi {user.email ?? "there"}</p>
-              {isBarber && (
-                <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
-                  barber
-                </span>
-              )}
             </div>
+            {profile?.role === "customer" && (
+              <Link
+                to="/shop"
+                className="inline-flex h-10 shrink-0 items-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground"
+              >
+                開店 / Become a shop
+              </Link>
+            )}
             <button
               type="button"
-              onClick={handleSignOut}
+              onClick={signOut}
               disabled={isSigningOut}
               className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-60"
             >
@@ -60,11 +47,6 @@ export default function BarbersPage({ user }: { user: User }) {
           </div>
           <div className="col-span-2 flex min-w-0 items-center gap-2 sm:hidden">
             <p className="truncate text-sm text-muted-foreground">Hi {user.email ?? "there"}</p>
-            {isBarber && (
-              <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
-                barber
-              </span>
-            )}
           </div>
         </div>
       </header>
@@ -78,19 +60,13 @@ export default function BarbersPage({ user }: { user: User }) {
                 Coming soon
               </div>
               <h1 className="mt-6 max-w-xl font-serif text-5xl font-medium leading-[0.98] tracking-[-0.045em] sm:text-6xl">
-                {isBarber
-                  ? "Your craft deserves a beautiful home."
-                  : "Your next great cut is taking shape."}
+                Your next great cut is taking shape.
               </h1>
               <p className="mt-7 max-w-2xl text-base leading-8 text-muted-foreground">
-                {isBarber
-                  ? "Your barber dashboard is coming soon — profile, services & schedule arrive in the next milestone."
-                  : "Barbers near you are coming soon — browse & booking arrive in the next milestone."}
+                Barbers near you are coming soon — browse & booking arrive in the next milestone.
               </p>
               <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
-                {isBarber
-                  ? "理髮師後台即將上線 — 下一個里程碑會加上個人檔案、服務項目與排班管理。"
-                  : "附近的理髮師即將上線 — 下一個里程碑會加上瀏覽與預約功能。"}
+                附近的理髮師即將上線 — 下一個里程碑會加上瀏覽與預約功能。
               </p>
             </div>
             <div className="flex items-center justify-center bg-secondary/60 p-10 lg:p-12">

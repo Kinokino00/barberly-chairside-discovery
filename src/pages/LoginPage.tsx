@@ -6,7 +6,8 @@ import { Wordmark } from "@/components/Wordmark";
 import heroCopper from "@/assets/hero-copper-bob.jpg";
 import { useSession } from "@/hooks/use-session";
 import { supabase } from "@/integrations/supabase/client";
-import type { AccountRole } from "@/lib/account-role";
+import { fetchProfile } from "@/hooks/use-profile";
+import { homePathForRole, type AccountRole } from "@/lib/account-role";
 
 export default function LoginPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -24,6 +25,15 @@ export default function LoginPage() {
     setError(null);
     setNotice(null);
     setSearchParams({ mode: nextMode }, { replace: true });
+  };
+
+  // /barbers forwards shops to /shop, so it is a safe target if the profile can't be read.
+  const goHome = async (userId: string) => {
+    const role = await fetchProfile(userId).then(
+      (profile) => profile.role,
+      () => null,
+    );
+    await navigate(homePathForRole(role), { replace: true });
   };
 
   useEffect(() => {
@@ -58,11 +68,14 @@ export default function LoginPage() {
         return;
       }
 
-      await navigate("/barbers", { replace: true });
+      await goHome(data.session.user.id);
       return;
     }
 
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
     setIsSubmitting(false);
 
     if (signInError) {
@@ -70,7 +83,7 @@ export default function LoginPage() {
       return;
     }
 
-    await navigate("/barbers", { replace: true });
+    await goHome(data.user.id);
   };
 
   return (

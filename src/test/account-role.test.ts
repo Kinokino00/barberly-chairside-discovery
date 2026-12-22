@@ -1,17 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { accountRoleFromMetadata } from "@/lib/account-role";
+import { homePathForRole } from "@/lib/account-role";
 
-describe("account roles", () => {
-  it("recognizes a barber account", () => {
-    expect(accountRoleFromMetadata({ role: "shop" })).toBe("shop");
+describe("home path by role", () => {
+  it("sends a shop to the shop dashboard", () => {
+    expect(homePathForRole("shop")).toBe("/shop");
   });
 
-  it("recognizes a customer account", () => {
-    expect(accountRoleFromMetadata({ role: "customer" })).toBe("customer");
-  });
-
-  it("never treats an unsupported metadata role as a barber", () => {
-    expect(accountRoleFromMetadata({ role: "admin" })).toBe("customer");
+  it.each(["customer", "admin", null, undefined])("sends %s to the customer page", (role) => {
+    expect(homePathForRole(role)).toBe("/barbers");
   });
 });
