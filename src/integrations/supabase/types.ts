@@ -21,9 +21,23 @@ export type Database = {
         Update: { booking_id?: string; slot_id?: string }
         Relationships: [
           {
+            foreignKeyName: "booking_slots_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_slots_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings_with_start"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "booking_slots_slot_id_fkey"
             columns: ["slot_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "bookable_slots"
             referencedColumns: ["id"]
           },
@@ -42,9 +56,36 @@ export type Database = {
           updated_at: string
         }
         ComputedFields: never
-        Insert: { customer_id: string; price: number; service_id: string; status?: string }
-        Update: { status?: string }
+        Insert: {
+          created_at?: string
+          customer_id: string
+          id?: string
+          paid_at?: string | null
+          payout_id?: string | null
+          price: number
+          service_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          id?: string
+          paid_at?: string | null
+          payout_id?: string | null
+          price?: number
+          service_id?: string
+          status?: string
+          updated_at?: string
+        }
         Relationships: [
+          {
+            foreignKeyName: "bookings_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "bookings_service_id_fkey"
             columns: ["service_id"]
@@ -296,6 +337,13 @@ export type Database = {
         }
         ComputedFields: never
         Relationships: [
+          {
+            foreignKeyName: "bookings_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "bookings_service_id_fkey"
             columns: ["service_id"]
