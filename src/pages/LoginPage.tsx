@@ -24,7 +24,14 @@ export default function LoginPage() {
   const setMode = (nextMode: "signin" | "signup") => {
     setError(null);
     setNotice(null);
-    setSearchParams({ mode: nextMode }, { replace: true });
+    setSearchParams(
+      (previous) => {
+        const params = new URLSearchParams(previous);
+        params.set("mode", nextMode);
+        return params;
+      },
+      { replace: true },
+    );
   };
 
   // /barbers forwards shops to /shop, so it is a safe target if the profile can't be read.
@@ -33,7 +40,10 @@ export default function LoginPage() {
       (profile) => profile.role,
       () => null,
     );
-    await navigate(homePathForRole(role), { replace: true });
+    // Only ever return to a barber page of this site.
+    const next = searchParams.get("next");
+    const destination = next?.startsWith("/barbers/") ? next : homePathForRole(role);
+    await navigate(destination, { replace: true });
   };
 
   useEffect(() => {

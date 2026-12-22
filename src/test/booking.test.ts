@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+
+import { formatTime, startOptions, type SlotWithHold } from "@/lib/booking";
+
+const slot = (id: string, from: string, to: string, held = false): SlotWithHold => ({
+  id,
+  starts_at: `2026-12-23T${from}:00+08:00`,
+  ends_at: `2026-12-23T${to}:00+08:00`,
+  held,
+});
+
+const day = [
+  slot("a", "10:00", "10:30"),
+  slot("b", "10:30", "11:00"),
+  slot("c", "11:00", "11:30"),
+  slot("d", "11:30", "12:00", true),
+  slot("e", "13:00", "13:30"),
+];
+
+const starts = (count: number) => startOptions(day, count).map((o) => o.start.id);
+
+describe("startOptions", () => {
+  it("offers every free slot for a one-slot service", () => {
+    expect(starts(1)).toEqual(["a", "b", "c", "e"]);
+  });
+
+  it("needs N free back-to-back slots, without gaps or held slots", () => {
+    expect(starts(3)).toEqual(["a"]);
+    expect(starts(2)).toEqual(["a", "b"]);
+    expect(starts(4)).toEqual([]);
+  });
+
+  it("shows times in Taipei time", () => {
+    expect(formatTime("2026-12-23T02:00:00Z")).toBe("10:00");
+  });
+});

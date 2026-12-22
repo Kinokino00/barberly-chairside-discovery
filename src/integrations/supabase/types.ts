@@ -14,6 +14,46 @@ export type Database = {
   }
   public: {
     Tables: {
+      booking_slots: {
+        Row: { booking_id: string; slot_id: string }
+        ComputedFields: never
+        Insert: { booking_id: string; slot_id: string }
+        Update: { booking_id?: string; slot_id?: string }
+        Relationships: [
+          {
+            foreignKeyName: "booking_slots_slot_id_fkey"
+            columns: ["slot_id"]
+            isOneToOne: true
+            referencedRelation: "bookable_slots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bookings: {
+        Row: {
+          created_at: string
+          customer_id: string
+          id: string
+          paid_at: string | null
+          payout_id: string | null
+          price: number
+          service_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: { customer_id: string; price: number; service_id: string; status?: string }
+        Update: { status?: string }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       barber_photos: {
         Row: {
           barber_id: string
@@ -240,6 +280,31 @@ export type Database = {
       }
     }
     Views: {
+      bookings_with_start: {
+        Row: {
+          created_at: string
+          customer_id: string
+          id: string
+          paid_at: string | null
+          payout_id: string | null
+          price: number
+          service_id: string
+          status: string
+          updated_at: string
+          starts_at: string | null
+          ends_at: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "bookings_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       barbers_public: {
         Row: {
           address: string | null
@@ -278,6 +343,10 @@ export type Database = {
       }
     }
     Functions: {
+      create_booking: {
+        Args: { p_service_id: string; p_start_slot_id: string }
+        Returns: string
+      }
       become_shop: { Args: Record<PropertyKey, never>; Returns: undefined }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
     }

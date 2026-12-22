@@ -1,102 +1,114 @@
-import type { User } from "@supabase/supabase-js";
-import { ArrowRight, CalendarDays, LogOut, Scissors } from "lucide-react";
-import { useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { toast } from "sonner";
 
-import { Wordmark } from "@/components/Wordmark";
+import { SearchField } from "@/components/SearchField";
+import { SiteHeader } from "@/components/SiteHeader";
 import { useProfile } from "@/hooks/use-profile";
-import { useSignOut } from "@/hooks/use-sign-out";
+import { useSession } from "@/hooks/use-session";
+import { supabase } from "@/integrations/supabase/client";
+import { photoUrl, sortPhotos } from "@/lib/photos";
 
-export default function BarbersPage({ user }: { user: User }) {
-  const { signOut, isSigningOut } = useSignOut();
-  const { data: profile } = useProfile(user.id);
+const categories = ["All", "cut", "color", "perm", "beard"] as const;
+const label = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+
+export default function BarbersPage() {
+  const { user } = useSession();
+  const { data: profile } = useProfile(user?.id);
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<(typeof categories)[number]>("All");
+
+  const barbers = useQuery({
+    queryKey: ["marketplace"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("barbers")
+        .select(
+          "id, name, intro, address, services(category), barber_photos(storage_path, is_featured, sort_order)",
+        )
+        .order("created_at");
+      if (error) throw error;
+      return data;
+    },
+  });
 
   useEffect(() => {
-    document.title = "Your Barberly space";
+    document.title = "Barberly 找理髮師";
   }, []);
 
   if (profile?.role === "shop") return <Navigate to="/shop" replace />;
 
+  const needle = query.trim().toLowerCase();
+  const shown = (barbers.data ?? []).filter(
+    (barber) =>
+      `${barber.name} ${barber.address ?? ""}`.toLowerCase().includes(needle) &&
+      (category === "All" || barber.services.some((s) => s.category === category)),
+  );
+
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-5 sm:flex sm:justify-between sm:px-8">
-          <Wordmark />
-          <div className="flex min-w-0 items-center justify-end gap-3">
-            <div className="hidden min-w-0 items-center gap-2 sm:flex">
-              <p className="truncate text-sm text-muted-foreground">Hi {user.email ?? "there"}</p>
-            </div>
-            {profile?.role === "customer" && (
-              <Link
-                to="/shop"
-                className="inline-flex h-10 shrink-0 items-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground"
-              >
-                開店 / Become a shop
-              </Link>
-            )}
+      <SiteHeader role={profile?.role} />
+      <main className="mx-auto max-w-6xl space-y-6 px-5 py-10 sm:px-8">
+        <h1 className="font-serif text-5xl font-medium tracking-[-0.045em]">找理髮師 / Barbers</h1>
+        <div className="max-w-md">
+          <SearchField
+            id="barber-search"
+            value={query}
+            onChange={setQuery}
+            placeholder="搜尋名稱或地址"
+          />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {categories.map((value) => (
             <button
+              key={value}
               type="button"
-              onClick={signOut}
-              disabled={isSigningOut}
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-60"
+              aria-pressed={category === value}
+              onClick={() => setCategory(value)}
+              className={`rounded-full border border-border px-4 py-2 text-sm font-medium ${category === value ? "bg-primary text-primary-foreground" : "bg-card"}`}
             >
-              <LogOut aria-hidden="true" className="size-4" />
-              {isSigningOut ? "Signing out…" : "Sign Out"}
+              {label(value)}
             </button>
-          </div>
-          <div className="col-span-2 flex min-w-0 items-center gap-2 sm:hidden">
-            <p className="truncate text-sm text-muted-foreground">Hi {user.email ?? "there"}</p>
-          </div>
+          ))}
         </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-20">
-        <section className="reveal overflow-hidden rounded-3xl border border-border bg-card shadow-card">
-          <div className="grid lg:grid-cols-[1.25fr_0.75fr]">
-            <div className="p-7 sm:p-12 lg:p-16">
-              <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.24em] text-muted-foreground">
-                <Scissors aria-hidden="true" className="size-4" />
-                Coming soon
-              </div>
-              <h1 className="mt-6 max-w-xl font-serif text-5xl font-medium leading-[0.98] tracking-[-0.045em] sm:text-6xl">
-                Your next great cut is taking shape.
-              </h1>
-              <p className="mt-7 max-w-2xl text-base leading-8 text-muted-foreground">
-                Barbers near you are coming soon — browse & booking arrive in the next milestone.
-              </p>
-              <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
-                附近的理髮師即將上線 — 下一個里程碑會加上瀏覽與預約功能。
-              </p>
-            </div>
-            <div className="flex items-center justify-center bg-secondary/60 p-10 lg:p-12">
-              <div className="text-center">
-                <span className="mx-auto grid size-20 place-items-center rounded-full bg-card text-foreground shadow-card">
-                  <CalendarDays aria-hidden="true" className="size-8" strokeWidth={1.4} />
-                </span>
-                <p className="mt-6 font-serif text-3xl font-medium">Good things, well made.</p>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  We’ll see you in the next milestone.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <div className="reveal reveal-delay-1 mt-6 flex justify-end">
-          <button
-            type="button"
-            onClick={() =>
-              toast.info(
-                "There’s nothing else to explore just yet — the next milestone is on its way.",
-              )
-            }
-            className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
-          >
-            What’s next?
-            <ArrowRight aria-hidden="true" className="size-4" />
-          </button>
-        </div>
+        {barbers.error && <p className="text-sm text-destructive">{barbers.error.message}</p>}
+        {barbers.data && shown.length === 0 && <p>沒有符合的理髮師。</p>}
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map((barber) => {
+            const photo = sortPhotos(barber.barber_photos)[0];
+            return (
+              <li key={barber.id}>
+                <Link
+                  to={`/barbers/${barber.id}`}
+                  className="block h-full overflow-hidden rounded-3xl border border-border bg-card shadow-card transition-transform hover:-translate-y-1"
+                >
+                  <div className="aspect-[4/5] bg-secondary">
+                    {photo && (
+                      <img
+                        src={photoUrl(photo.storage_path)}
+                        alt={`${barber.name} 的作品照`}
+                        loading="lazy"
+                        className="size-full object-cover"
+                      />
+                    )}
+                  </div>
+                  <div className="p-5">
+                    <h2 className="font-serif text-3xl font-semibold">{barber.name}</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">{barber.address}</p>
+                    <p className="mt-2 line-clamp-2 text-sm">{barber.intro}</p>
+                    <p className="mt-3 flex flex-wrap gap-1.5">
+                      {[...new Set(barber.services.map((s) => s.category))].map((value) => (
+                        <span key={value} className="rounded-full bg-secondary px-2.5 py-1 text-xs">
+                          {label(value)}
+                        </span>
+                      ))}
+                    </p>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </main>
     </div>
   );

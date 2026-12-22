@@ -7,7 +7,9 @@ import { RequireAuth } from "@/components/RequireAuth";
 import { Toaster } from "@/components/ui/sonner";
 import { SessionContext } from "@/hooks/use-session";
 import { supabase } from "@/integrations/supabase/client";
+import BarberDetailPage from "@/pages/BarberDetailPage";
 import BarbersPage from "@/pages/BarbersPage";
+import BookingsPage from "@/pages/BookingsPage";
 import LandingPage from "@/pages/LandingPage";
 import LoginPage from "@/pages/LoginPage";
 import NotFoundPage from "@/pages/NotFoundPage";
@@ -57,9 +59,11 @@ export default function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/barbers" element={<BarbersPage />} />
+        <Route path="/barbers/:id" element={<BarberDetailPage />} />
         <Route
-          path="/barbers"
-          element={<RequireAuth>{(current) => <BarbersPage user={current} />}</RequireAuth>}
+          path="/bookings"
+          element={<RequireAuth>{(current) => <BookingsPage user={current} />}</RequireAuth>}
         />
         <Route
           path="/shop"

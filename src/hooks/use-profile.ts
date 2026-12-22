@@ -12,6 +12,10 @@ export async function fetchProfile(userId: string) {
   return data;
 }
 
-export function useProfile(userId: string) {
-  return useQuery({ queryKey: ["profile", userId], queryFn: () => fetchProfile(userId) });
+export function useProfile(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["profile", userId],
+    queryFn: () => fetchProfile(userId as string),
+    enabled: userId !== undefined,
+  });
 }

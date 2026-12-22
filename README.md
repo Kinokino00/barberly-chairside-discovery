@@ -1,6 +1,6 @@
 # Barberly
 
-Plain Vite + React single-page app, hosted on Vercel. Routes: `/`, `/login`, `/barbers`.
+Plain Vite + React single-page app, hosted on Vercel. Routes: `/`, `/login`, `/barbers`, `/barbers/:id`, `/bookings`, `/shop`, `/shop/bookings`.
 
 ## Development
 

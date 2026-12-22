@@ -30,7 +30,7 @@ describe("App routing", () => {
     expect(screen.getByText("Confident Hair")).toBeInTheDocument();
   });
 
-  it.each(["/login", "/barbers"])("shows the sign-in form at %s when signed out", async (path) => {
+  it.each(["/login", "/bookings"])("shows the sign-in form at %s when signed out", async (path) => {
     renderAt(path);
     expect(await screen.findByText("Welcome back.")).toBeInTheDocument();
   });
