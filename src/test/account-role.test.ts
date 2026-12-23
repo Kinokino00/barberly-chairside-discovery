@@ -7,7 +7,11 @@ describe("home path by role", () => {
     expect(homePathForRole("shop")).toBe("/shop");
   });
 
-  it.each(["customer", "admin", null, undefined])("sends %s to the customer page", (role) => {
+  it("sends an admin to the payout page", () => {
+    expect(homePathForRole("admin")).toBe("/admin/payouts");
+  });
+
+  it.each(["customer", null, undefined])("sends %s to the customer page", (role) => {
     expect(homePathForRole(role)).toBe("/barbers");
   });
 });

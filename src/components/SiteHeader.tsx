@@ -26,7 +26,12 @@ export function SiteHeader({ role }: { role?: string | undefined }) {
               <Link to="/bookings" className={linkClass}>
                 我的預約
               </Link>
-              {role && (
+              {role === "admin" && (
+                <Link to="/admin/payouts" className={linkClass}>
+                  撥款管理 / Payouts
+                </Link>
+              )}
+              {role && role !== "admin" && (
                 <Link to="/shop" className={linkClass}>
                   {role === "shop" ? "店家管理" : "開店 / Become a shop"}
                 </Link>

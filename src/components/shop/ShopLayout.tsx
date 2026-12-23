@@ -16,7 +16,7 @@ export function ShopLayout({ children }: { children: ReactNode }) {
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-5 py-5">
           <Wordmark />
-          <nav className="order-3 flex w-full gap-1 sm:order-none sm:w-auto">
+          <nav className="order-3 flex w-full flex-wrap gap-1 sm:order-none sm:w-auto">
             <NavLink to="/shop" end className={linkClass}>
               店家設定 / Shop
             </NavLink>
@@ -25,6 +25,9 @@ export function ShopLayout({ children }: { children: ReactNode }) {
             </NavLink>
             <NavLink to="/shop/reservations" className={linkClass}>
               預約清單 / Bookings
+            </NavLink>
+            <NavLink to="/shop/earnings" className={linkClass}>
+              收入 / Earnings
             </NavLink>
           </nav>
           <button

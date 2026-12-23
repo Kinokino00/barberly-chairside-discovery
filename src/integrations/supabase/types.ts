@@ -8,11 +8,48 @@ export type Database = {
   };
   public: {
     Tables: {
+      payouts: {
+        Row: {
+          bank_reference: string | null;
+          bookings_count: number;
+          created_at: string;
+          created_by: string | null;
+          gross: number;
+          id: string;
+          marked_transferred_at: string | null;
+          note: string | null;
+          platform_cut: number;
+          platform_pct: number;
+          shop_cut: number;
+          shop_id: string;
+          shop_name: string | null;
+          status: string;
+          transferred_by: string | null;
+        };
+        ComputedFields: never;
+        // Written only by the payout functions.
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "payouts_shop_id_fkey";
+            columns: ["shop_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       commission_rates: {
         Row: { effective_from: string; id: string; note: string | null; platform_pct: number };
         ComputedFields: never;
         Insert: { effective_from: string; id?: string; note?: string | null; platform_pct: number };
-        Update: { effective_from?: string; id?: string; note?: string | null; platform_pct?: number };
+        Update: {
+          effective_from?: string;
+          id?: string;
+          note?: string | null;
+          platform_pct?: number;
+        };
         Relationships: [];
       };
       booking_slots: {
@@ -83,6 +120,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "bookings_payout_id_fkey";
+            columns: ["payout_id"];
+            isOneToOne: false;
+            referencedRelation: "payouts";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "bookings_customer_id_fkey";
             columns: ["customer_id"];
@@ -325,6 +369,23 @@ export type Database = {
       };
     };
     Views: {
+      owed_bookings: {
+        Row: {
+          barber_id: string | null;
+          barber_name: string | null;
+          booking_id: string | null;
+          customer_id: string | null;
+          paid_at: string | null;
+          platform_cut: number | null;
+          platform_pct: number | null;
+          price: number | null;
+          shop_cut: number | null;
+          shop_id: string | null;
+          shop_name: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       bookings_with_start: {
         Row: {
           created_at: string;
@@ -395,25 +456,31 @@ export type Database = {
       };
     };
     Functions: {
+      build_payout: { Args: { p_booking_ids: string[]; p_note?: string }; Returns: string };
+      cancel_payout: { Args: { p_payout_id: string }; Returns: undefined };
+      mark_payout_transferred: {
+        Args: { p_payout_id: string; p_bank_reference?: string };
+        Returns: undefined;
+      };
       create_booking: {
         Args: { p_service_id: string; p_start_slot_id: string };
         Returns: string;
       };
       shop_bookings: {
-        Args: Record<PropertyKey, never>
+        Args: Record<PropertyKey, never>;
         Returns: {
-          id: string
-          status: string
-          price: number
-          created_at: string
-          starts_at: string | null
-          ends_at: string | null
-          barber_name: string
-          service_name: string
-          customer_name: string | null
-          customer_email: string | null
-        }[]
-      }
+          id: string;
+          status: string;
+          price: number;
+          created_at: string;
+          starts_at: string | null;
+          ends_at: string | null;
+          barber_name: string;
+          service_name: string;
+          customer_name: string | null;
+          customer_email: string | null;
+        }[];
+      };
       become_shop: { Args: Record<PropertyKey, never>; Returns: undefined };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
     };

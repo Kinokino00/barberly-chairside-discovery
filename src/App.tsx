@@ -3,10 +3,12 @@ import type { User } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 
+import { RequireAdmin } from "@/components/RequireAdmin";
 import { RequireAuth } from "@/components/RequireAuth";
 import { Toaster } from "@/components/ui/sonner";
 import { SessionContext } from "@/hooks/use-session";
 import { supabase } from "@/integrations/supabase/client";
+import AdminPayoutsPage from "@/pages/admin/AdminPayoutsPage";
 import BarberDetailPage from "@/pages/BarberDetailPage";
 import BarbersPage from "@/pages/BarbersPage";
 import BookingSuccessPage from "@/pages/BookingSuccessPage";
@@ -15,6 +17,7 @@ import LandingPage from "@/pages/LandingPage";
 import LoginPage from "@/pages/LoginPage";
 import NotFoundPage from "@/pages/NotFoundPage";
 import ShopBookingsPage from "@/pages/shop/ShopBookingsPage";
+import ShopEarningsPage from "@/pages/shop/ShopEarningsPage";
 import ShopPage from "@/pages/shop/ShopPage";
 import ShopReservationsPage from "@/pages/shop/ShopReservationsPage";
 
@@ -83,6 +86,18 @@ export default function App() {
           path="/shop/reservations"
           element={
             <RequireAuth>{(current) => <ShopReservationsPage user={current} />}</RequireAuth>
+          }
+        />
+        <Route
+          path="/shop/earnings"
+          element={<RequireAuth>{(current) => <ShopEarningsPage user={current} />}</RequireAuth>}
+        />
+        <Route
+          path="/admin/payouts"
+          element={
+            <RequireAdmin>
+              <AdminPayoutsPage />
+            </RequireAdmin>
           }
         />
         <Route path="*" element={<NotFoundPage />} />
