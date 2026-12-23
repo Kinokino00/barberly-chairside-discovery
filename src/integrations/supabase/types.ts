@@ -8,6 +8,21 @@ export type Database = {
   };
   public: {
     Tables: {
+      style_refs: {
+        Row: {
+          category: string;
+          created_at: string;
+          description: string;
+          embedding: string | null;
+          id: string;
+          name: string;
+        };
+        ComputedFields: never;
+        // Written only by the server.
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       refunds: {
         Row: {
           amount: number;
@@ -491,6 +506,16 @@ export type Database = {
       };
     };
     Functions: {
+      match_style_refs: {
+        Args: { match_count?: number; query_embedding: string };
+        Returns: {
+          category: string;
+          description: string;
+          id: string;
+          name: string;
+          similarity: number;
+        }[];
+      };
       build_payout: { Args: { p_booking_ids: string[]; p_note?: string }; Returns: string };
       cancel_payout: { Args: { p_payout_id: string }; Returns: undefined };
       mark_payout_transferred: {

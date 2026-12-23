@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useMyBarbers } from "@/hooks/use-barbers";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { BarberPhotos } from "./BarberPhotos";
+import { BarberPortfolio } from "./BarberPortfolio";
 import {
   cardClass,
   headingClass,
@@ -175,7 +175,7 @@ export function MyBarbers({ shopId }: { shopId: string }) {
                 </div>
               </div>
             )}
-            <BarberPhotos barberId={barber.id} />
+            <BarberPortfolio shopId={shopId} barberId={barber.id} />
           </li>
         ))}
       </ul>

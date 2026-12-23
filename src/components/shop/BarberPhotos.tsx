@@ -8,12 +8,9 @@ import { inputClass, secondaryButtonClass } from "./styles";
 
 const BUCKET = "barber-photos";
 
-export function BarberPhotos({ barberId }: { barberId: string }) {
-  const queryClient = useQueryClient();
-  const queryKey = ["photos", barberId];
-  const [isUploading, setIsUploading] = useState(false);
-  const { data: photos = [], error } = useQuery({
-    queryKey,
+export function useBarberPhotos(barberId: string) {
+  return useQuery({
+    queryKey: ["photos", barberId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("barber_photos")
@@ -25,7 +22,31 @@ export function BarberPhotos({ barberId }: { barberId: string }) {
       return data;
     },
   });
+}
+
+export function BarberPhotos({
+  barberId,
+  selected,
+  onSelectedChange,
+}: {
+  barberId: string;
+  /** Photo ids ticked for「AI 自動填寫」. Screen state only, never saved. */
+  selected: ReadonlySet<string>;
+  onSelectedChange: (next: Set<string>) => void;
+}) {
+  const queryClient = useQueryClient();
+  const queryKey = ["photos", barberId];
+  const [isUploading, setIsUploading] = useState(false);
+  const { data: photos = [], error } = useBarberPhotos(barberId);
   const refresh = () => queryClient.invalidateQueries({ queryKey });
+  const allSelected = photos.length > 0 && photos.every((p) => selected.has(p.id));
+
+  const toggle = (id: string, checked: boolean) => {
+    const next = new Set(selected);
+    if (checked) next.add(id);
+    else next.delete(id);
+    onSelectedChange(next);
+  };
 
   const upload = async (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.target;
@@ -88,11 +109,21 @@ export function BarberPhotos({ barberId }: { barberId: string }) {
     }
     const { error } = await supabase.from("barber_photos").delete().eq("id", photo.id);
     if (error) toast.error(error.message);
+    else toggle(photo.id, false);
     await refresh();
   };
 
   return (
     <div className="mt-4">
+      {photos.length > 0 && (
+        <button
+          type="button"
+          onClick={() => onSelectedChange(new Set(allSelected ? [] : photos.map((p) => p.id)))}
+          className={`mr-2 ${secondaryButtonClass}`}
+        >
+          {allSelected ? "取消全選 / Clear" : "全部選取 / Select all"}
+        </button>
+      )}
       <label className={`cursor-pointer ${secondaryButtonClass}`}>
         {isUploading ? "上傳中…" : "上傳作品照 / Upload photos"}
         <input
@@ -107,7 +138,10 @@ export function BarberPhotos({ barberId }: { barberId: string }) {
       {error && <p className="mt-2 text-sm text-destructive">{error.message}</p>}
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {photos.map((photo, index) => (
-          <li key={photo.id} className="rounded-2xl border border-border p-2">
+          <li
+            key={`${photo.id}:${photo.caption ?? ""}`}
+            className="rounded-2xl border border-border p-2"
+          >
             <img
               src={supabase.storage.from(BUCKET).getPublicUrl(photo.storage_path).data.publicUrl}
               alt={photo.caption ?? "作品照"}
@@ -124,14 +158,24 @@ export function BarberPhotos({ barberId }: { barberId: string }) {
               }}
               className={`mt-2 ${inputClass} !py-1 !text-sm`}
             />
-            <label className="mt-2 flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={photo.is_featured}
-                onChange={(e) => update(photo.id, { is_featured: e.target.checked })}
-              />
-              精選 / Featured
-            </label>
+            <div className="mt-2 flex items-center justify-between gap-2 text-sm">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={photo.is_featured}
+                  onChange={(e) => update(photo.id, { is_featured: e.target.checked })}
+                />
+                精選 / Featured
+              </label>
+              <label className="flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={selected.has(photo.id)}
+                  onChange={(e) => toggle(photo.id, e.target.checked)}
+                />
+                AI
+              </label>
+            </div>
             <div className="mt-2 flex items-center justify-between text-sm">
               <span className="flex gap-3">
                 <button
