@@ -32,3 +32,24 @@ export function sumSplits(splits: Split[]): Split {
 export function taipeiDay(iso: string): string {
   return new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
 }
+
+/** The commission rate in force on the Taipei day a booking was paid. */
+export function commissionPct(
+  rates: { effective_from: string; platform_pct: number }[],
+  paidAt: string,
+): number {
+  const day = taipeiDay(paidAt);
+  const inForce = rates
+    .filter((rate) => rate.effective_from <= day)
+    .sort((a, b) => b.effective_from.localeCompare(a.effective_from))[0];
+  if (!inForce) throw new Error("沒有適用的抽成比例");
+  return inForce.platform_pct;
+}
+
+/**
+ * What build_payout will take back for earlier refunds: oldest first, each only in full.
+ * `debts` must be in the order they were created.
+ */
+export function recoverable(debts: number[], shopShare: number): number {
+  return debts.reduce((taken, debt) => (taken + debt <= shopShare ? taken + debt : taken), 0);
+}

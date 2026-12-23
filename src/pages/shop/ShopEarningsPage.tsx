@@ -9,10 +9,10 @@ import { useProfile } from "@/hooks/use-profile";
 import { usePlatformSettings } from "@/hooks/use-settings";
 import { supabase } from "@/integrations/supabase/client";
 import { errMessage, formatDay, formatPrice } from "@/lib/booking";
-import { payoutStatusText, splitPrice, sumSplits, taipeiDay } from "@/lib/payouts";
+import { commissionPct, payoutStatusText, splitPrice, sumSplits, taipeiDay } from "@/lib/payouts";
 
 async function fetchEarnings(shopId: string) {
-  const [owed, settled, payouts] = await Promise.all([
+  const [owed, settled, payouts, rates, refunds] = await Promise.all([
     supabase
       .from("owed_bookings")
       .select("booking_id, paid_at, barber_name, price, platform_cut, shop_cut")
@@ -23,19 +23,28 @@ async function fetchEarnings(shopId: string) {
       .from("bookings")
       .select("id, price, paid_at, payout_id, services!inner(barbers!inner(name, shop_id))")
       .eq("services.barbers.shop_id", shopId)
-      .eq("status", "paid")
+      // A refunded booking is cancelled but stays in the batch that paid it out.
       .not("payout_id", "is", null)
       .order("paid_at", { ascending: false }),
     supabase
       .from("payouts")
-      .select("id, status, created_at, marked_transferred_at, platform_pct, shop_cut")
+      .select("id, status, created_at, marked_transferred_at, shop_cut, adjustment")
       .eq("shop_id", shopId)
       .neq("status", "cancelled")
       .order("created_at", { ascending: false }),
+    supabase.from("commission_rates").select("effective_from, platform_pct"),
+    supabase
+      .from("refunds")
+      .select("booking_id, shop_clawback, recovered_payout_id")
+      .eq("shop_id", shopId)
+      .eq("status", "done"),
   ]);
   if (owed.error) throw owed.error;
   if (settled.error) throw settled.error;
   if (payouts.error) throw payouts.error;
+  if (rates.error) throw rates.error;
+  if (refunds.error) throw refunds.error;
+  const refunded = new Set(refunds.data.map((refund) => refund.booking_id));
 
   // Every column of a view is typed as nullable; these come from required columns.
   const owedRows = owed.data.map((row) => ({
@@ -45,6 +54,7 @@ async function fetchEarnings(shopId: string) {
     gross: row.price as number,
     platformCut: row.platform_cut as number,
     shopCut: row.shop_cut as number,
+    refunded: false,
   }));
   const batches = payouts.data.map((payout) => ({
     ...payout,
@@ -54,10 +64,14 @@ async function fetchEarnings(shopId: string) {
         id: booking.id,
         paidAt: booking.paid_at as string,
         barberName: booking.services.barbers.name,
-        ...splitPrice(booking.price, payout.platform_pct),
+        ...splitPrice(booking.price, commissionPct(rates.data, booking.paid_at as string)),
+        refunded: refunded.has(booking.id),
       })),
   }));
-  return { owed: owedRows, batches };
+  const toDeduct = refunds.data
+    .filter((refund) => !refund.recovered_payout_id)
+    .reduce((sum, refund) => sum + refund.shop_clawback, 0);
+  return { owed: owedRows, batches, toDeduct };
 }
 
 export default function ShopEarningsPage({ user }: { user: User }) {
@@ -77,8 +91,8 @@ export default function ShopEarningsPage({ user }: { user: User }) {
   const money = (value: number) =>
     settings.data ? formatPrice(value, settings.data.currency) : "—";
   const error = profile.error ?? settings.error ?? earnings.error;
-  const { owed = [], batches = [] } = earnings.data ?? {};
-  const all = [...owed, ...batches.flatMap((batch) => batch.rows)];
+  const { owed = [], batches = [], toDeduct = 0 } = earnings.data ?? {};
+  const all = [...owed, ...batches.flatMap((batch) => batch.rows)].filter((row) => !row.refunded);
   const month = taipeiDay(new Date().toISOString()).slice(0, 7);
   const periods = [
     ["本月 / This month", all.filter((row) => taipeiDay(row.paidAt).startsWith(month))],
@@ -91,6 +105,7 @@ export default function ShopEarningsPage({ user }: { user: User }) {
         <li key={row.id} className="flex flex-wrap justify-between gap-2 py-2">
           <span>
             {formatDay(row.paidAt)} 付款 · {row.barberName}
+            {row.refunded && " · 已退款給顧客"}
           </span>
           <span>
             {money(row.gross)} − 抽成 {money(row.platformCut)} ={" "}
@@ -127,6 +142,12 @@ export default function ShopEarningsPage({ user }: { user: User }) {
             })}
           </section>
 
+          {toDeduct > 0 && (
+            <p className="text-sm text-destructive">
+              已撥款的預約退款後，有 {money(toDeduct)} 會從之後的撥款扣回。
+            </p>
+          )}
+
           <section className={cardClass}>
             <h2 className={headingClass}>尚未撥款 / Owed</h2>
             <p className="mt-2 font-semibold">{money(sumSplits(owed).shopCut)}</p>
@@ -145,6 +166,9 @@ export default function ShopEarningsPage({ user }: { user: User }) {
                     {batch.marked_transferred_at && ` · ${formatDay(batch.marked_transferred_at)}`}
                   </span>
                 </div>
+                {batch.adjustment > 0 && (
+                  <p className="mt-2 text-sm">已扣回先前退款 {money(batch.adjustment)}</p>
+                )}
                 {bookingList(batch.rows)}
               </article>
             ))}

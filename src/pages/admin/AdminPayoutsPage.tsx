@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { RefundPanel } from "@/components/admin/RefundPanel";
 import {
   cardClass,
   headingClass,
@@ -14,7 +15,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { usePlatformSettings } from "@/hooks/use-settings";
 import { supabase } from "@/integrations/supabase/client";
 import { errMessage, formatDay, formatPrice } from "@/lib/booking";
-import { payoutStatusText, sumSplits, taipeiDay } from "@/lib/payouts";
+import { payoutStatusText, recoverable, sumSplits, taipeiDay } from "@/lib/payouts";
 
 const cell = "px-2 py-2 text-left whitespace-nowrap";
 
@@ -54,11 +55,25 @@ async function fetchPayouts() {
   return data;
 }
 
+/** Refunds a shop still has to give back, oldest first. */
+async function fetchDebts() {
+  const { data, error } = await supabase
+    .from("refunds")
+    .select("shop_id, shop_clawback")
+    .eq("status", "done")
+    .gt("shop_clawback", 0)
+    .is("recovered_payout_id", null)
+    .order("created_at");
+  if (error) throw error;
+  return data;
+}
+
 export default function AdminPayoutsPage() {
   const queryClient = useQueryClient();
   const settings = usePlatformSettings();
   const owed = useQuery({ queryKey: ["owed-bookings"], queryFn: fetchOwed });
   const payouts = useQuery({ queryKey: ["payouts"], queryFn: fetchPayouts });
+  const debts = useQuery({ queryKey: ["shop-debts"], queryFn: fetchDebts });
 
   const [shopId, setShopId] = useState("");
   const [customerId, setCustomerId] = useState("");
@@ -87,6 +102,11 @@ export default function AdminPayoutsPage() {
   const selected = shown.filter((row) => checked.has(row.id));
   const selectedShop = selected[0]?.shopId;
   const total = sumSplits(selected);
+  const shopDebts = (debts.data ?? [])
+    .filter((debt) => debt.shop_id === (selectedShop ?? shopId))
+    .map((debt) => debt.shop_clawback);
+  const owedBack = shopDebts.reduce((sum, debt) => sum + debt, 0);
+  const takenBack = recoverable(shopDebts, total.shopCut);
   const shops = new Map(rows.map((row) => [row.shopId, row.shopName]));
   const customers = new Map(rows.map((row) => [row.customerId, row.customerName]));
   const money = (value: number) =>
@@ -113,7 +133,9 @@ export default function AdminPayoutsPage() {
     if (error) toast.error(errMessage(error));
     else toast.success(done);
     await Promise.all(
-      ["owed-bookings", "payouts"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+      ["owed-bookings", "payouts", "shop-debts", "refundable"].map((key) =>
+        queryClient.invalidateQueries({ queryKey: [key] }),
+      ),
     );
     setIsBusy(false);
     return !error;
@@ -152,7 +174,7 @@ export default function AdminPayoutsPage() {
     await run(() => supabase.rpc("cancel_payout", { p_payout_id: id }), "已取消撥款");
   };
 
-  const error = owed.error ?? payouts.error ?? settings.error;
+  const error = owed.error ?? payouts.error ?? debts.error ?? settings.error;
 
   return (
     <div className="min-h-screen bg-background">
@@ -254,8 +276,15 @@ export default function AdminPayoutsPage() {
 
           <p className="mt-4 text-sm">
             已選 {selected.length} 筆 · 總額 {money(total.gross)} · 平台抽成{" "}
-            {money(total.platformCut)} · <strong>應付店家 {money(total.shopCut)}</strong>
+            {money(total.platformCut)}
+            {takenBack > 0 && ` · 扣回退款 ${money(takenBack)}`} ·{" "}
+            <strong>應付店家 {money(total.shopCut - takenBack)}</strong>
           </p>
+          {owedBack > 0 && (
+            <p className="mt-1 text-sm text-destructive">
+              這間店有 {money(owedBack)} 退款待扣回，撥款金額夠扣時自動扣除。
+            </p>
+          )}
           <div className="mt-3 flex flex-col gap-3 sm:flex-row">
             <input
               aria-label="備註 / Note"
@@ -294,7 +323,9 @@ export default function AdminPayoutsPage() {
               </div>
               <p className="mt-2 text-sm">
                 {payout.bookings_count} 筆 · 總額 {money(payout.gross)} · 平台抽成{" "}
-                {money(payout.platform_cut)} · <strong>應付店家 {money(payout.shop_cut)}</strong>
+                {money(payout.platform_cut)}
+                {payout.adjustment > 0 && ` · 扣回退款 ${money(payout.adjustment)}`} ·{" "}
+                <strong>應付店家 {money(payout.shop_cut)}</strong>
               </p>
               <p className="mt-1 break-words text-sm text-muted-foreground">
                 匯款戶名 {payout.shop?.bank_account_name ?? "未填"} · 帳號{" "}
@@ -337,6 +368,8 @@ export default function AdminPayoutsPage() {
             </article>
           ))}
         </section>
+
+        <RefundPanel money={money} />
       </main>
     </div>
   );

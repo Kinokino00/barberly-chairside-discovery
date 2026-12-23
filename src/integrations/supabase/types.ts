@@ -8,8 +8,29 @@ export type Database = {
   };
   public: {
     Tables: {
+      refunds: {
+        Row: {
+          amount: number;
+          booking_id: string;
+          created_at: string;
+          id: string;
+          recovered_payout_id: string | null;
+          refunded_at: string | null;
+          requested_by: string;
+          shop_clawback: number;
+          shop_id: string;
+          status: string;
+          stripe_refund_id: string | null;
+        };
+        ComputedFields: never;
+        // Written only by the server.
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       payouts: {
         Row: {
+          adjustment: number;
           bank_reference: string | null;
           bookings_count: number;
           created_at: string;
