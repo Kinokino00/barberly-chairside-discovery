@@ -1,6 +1,7 @@
 import { LogOut } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import { AccountBadge } from "@/components/AccountBadge";
 import { secondaryButtonClass } from "@/components/shop/styles";
 import { Wordmark } from "@/components/Wordmark";
 import { useSession } from "@/hooks/use-session";
@@ -31,11 +32,17 @@ export function SiteHeader({ role }: { role?: string | undefined }) {
                   撥款管理 / Payouts
                 </Link>
               )}
+              {role === "admin" && (
+                <Link to="/admin/messages" className={linkClass}>
+                  店家訊息
+                </Link>
+              )}
               {role && role !== "admin" && (
                 <Link to="/shop" className={linkClass}>
                   {role === "shop" ? "店家管理" : "開店 / Become a shop"}
                 </Link>
               )}
+              <AccountBadge />
               <button
                 type="button"
                 onClick={signOut}

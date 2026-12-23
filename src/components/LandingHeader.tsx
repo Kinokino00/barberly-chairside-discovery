@@ -1,7 +1,10 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 
+import { useProfile } from "@/hooks/use-profile";
 import { useSession } from "@/hooks/use-session";
+import { homePathForRole } from "@/lib/account-role";
+import { AccountBadge } from "./AccountBadge";
 import { SearchField } from "./SearchField";
 import { Wordmark } from "./Wordmark";
 
@@ -13,6 +16,7 @@ interface LandingHeaderProps {
 export function LandingHeader({ query, onQueryChange }: LandingHeaderProps) {
   const { user, isReady } = useSession();
   const isSignedIn = isReady && user !== null;
+  const { data: profile } = useProfile(user?.id);
 
   return (
     <header className="relative z-20 border-b border-border/70 bg-background/95">
@@ -26,9 +30,10 @@ export function LandingHeader({ query, onQueryChange }: LandingHeaderProps) {
             placeholder="Search barbers or styles"
           />
         </div>
-        <div className="justify-self-end">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 justify-self-end">
+          <AccountBadge />
           <Link
-            to={isSignedIn ? "/barbers" : "/login"}
+            to={isSignedIn ? homePathForRole(profile?.role) : "/login"}
             className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition-transform hover:-translate-y-0.5 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
           >
             {isSignedIn ? "Dashboard" : "Login"}

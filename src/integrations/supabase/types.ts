@@ -28,6 +28,20 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      shop_messages: {
+        Row: {
+          body: string;
+          created_at: string;
+          id: string;
+          sender_id: string;
+          shop_id: string;
+        };
+        ComputedFields: never;
+        // The database fills in the sender and the time.
+        Insert: { shop_id: string; body: string };
+        Update: never;
+        Relationships: [];
+      };
       payouts: {
         Row: {
           adjustment: number;

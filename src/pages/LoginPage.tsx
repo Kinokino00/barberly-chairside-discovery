@@ -264,6 +264,14 @@ export default function LoginPage() {
                   />
                 </div>
 
+                {mode === "signin" && (
+                  <p className="text-right text-sm">
+                    <Link to="/forgot-password" className="underline">
+                      忘記密碼？ / Forgot password?
+                    </Link>
+                  </p>
+                )}
+
                 {error && (
                   <p
                     role="alert"
